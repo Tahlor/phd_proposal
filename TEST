@@ -1,0 +1,115 @@
+\documentclass[phd,electronic,oneside,twosidetoc,letterpaper,chaptercenter,parttop,lof]{byuprop}
+% Author: Taylor Archibald
+
+\usepackage[
+    bookmarks=true,
+    bookmarksnumbered=true,
+    breaklinks=false,
+    raiselinks=true,
+    pdfborder={0 0 0},
+    colorlinks=false,
+    plainpages=false,
+    ]{hyperref}
+\usepackage{graphicx}
+\usepackage{subfig}
+\usepackage{caption}
+
+\usepackage[style=numeric]{biblatex}
+\addbibresource{bib.bib}
+
+% This makes hyperlinks point to the tops of figures, not their captions
+\usepackage[all]{hypcap}
+
+% These packages allow the bibliography to be sorted alphabetically and allow references to more than one paper to be sorted and compressed (i.e. instead of [5,2,4,6] you get [2,4-6])
+\usepackage[numbers,sort&compress]{natbib}
+
+% allow import of papers as chapters in their final pdf form. 
+\usepackage{pdfpages} 
+\usepackage{subcaption}
+\captionsetup[subfigure]{font=small, skip=10pt}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{4}
+
+% \renewcommand\thesubfigure{(\alph{subfigure})}
+% \setlength{\subfigcapskip}{5pt} % Add space between subfloats and captions
+
+% allow full bibliography entries to appear in the main document. 
+\usepackage{setspace}
+
+% Because I use these things in more than one place, I created new commands for
+% them.  I did not use \providecommand because I absolutely want LaTeX to error
+% out if these already exist.
+\newcommand{\Title}{}
+\newcommand{\Author}{Taylor Archibald}
+\newcommand{\GraduationMonth}{June}
+\newcommand{\GraduationYear}{2024}
+
+% Set up the internal PDF information so that it becomes part of the document
+% metadata.  The pdfinfo command will display this.
+\hypersetup{%
+    pdftitle=\Title,%
+    pdfauthor=\Author,%
+    pdfsubject={PhD Dissertation, BYU CS Department: %
+                Degree Granted \GraduationMonth~\GraduationYear, Document Created \today},%
+    pdfkeywords={},%
+}
+
+% Rewrite the itemize, description, and enumerate environments to have more
+% reasonable spacing:
+\newcommand{\ItemSep}{\itemsep 0pt}
+\let\oldenum=\enumerate
+\renewcommand{\enumerate}{\oldenum \ItemSep}
+\let\olditem=\itemize
+\renewcommand{\itemize}{\olditem \ItemSep}
+\let\olddesc=\description
+\renewcommand{\description}{\olddesc \ItemSep}
+
+% Important settings for the byumsphd class.
+\title{\Title}
+\author{\Author}
+
+\committeechair{Tony Martinez}
+\committeemembera{Bryan Morse}
+\committeememberb{Parris Egbert}
+\committeememberc{Mark Clement}
+
+% \yearcopyrighted{\GraduationYear}
+
+\documentabstract{%
+We present a suite of innovative techniques designed to assist in the transcription and annotation of heterogeneous document collections. This research primarily encompasses the assessment and categorization of documents through form classification and degradation scoring, a process that informs the selection of documents to be labeled for model training, documents to be used for model inference, and documents to be keyed manually. We assess several approaches to achieve this aim: (1) Document semantic segmentation, used to group documents by segmenting various elements such as handwriting, printed text, and form components, thereby enabling an analysis based on diverse document attributes; (2) Masked Autoencoder reconstruction, designed to identify regularities such as printed text and form elements, while disregarding handwritten ones, to improve clustering based on document structure; and (3) A predictive model that estimates the degradation level of a document by assessing the delta between clean and corrupted versions.
+
+We demonstrate that each of these ideas is independently useful for document tasks, and collectively, particularly helpful to data scientists digitizing heterogeneous document collections. By enabling a nuanced assessment of form, content, structure, and degradation, these techniques facilitate the creation of tailored models that promise higher precision and accuracy, thus contributing to the broader effort of extracting wisdom from our shared written heritage.
+
+\department{Computer~Science}
+\graduatecoordinator{Grad~Coordinator}
+% \collegedean{College~W.~Dean}
+% \collegedeantitle{Associate~Dean}
+
+% Customize the name of the Table of Contents section.
+\renewcommand\contentsname{Table of Contents}
+
+\clubpenalty 10000
+\widowpenalty 10000
+
+\raggedbottom
+\usepackage{microtype}
+
+\begin{document}
+
+% Produce the preamble
+\microtypesetup{protrusion=false}
+\maketitle
+\microtypesetup{protrusion=true}
+
+\section{Introduction} 
+There are no references
+\cite{antonacopoulosICDAR2009Page2009}
+
+\printbibliography
+
+\end{document}
+
+

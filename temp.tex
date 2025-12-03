@@ -1,0 +1,67 @@
+\documentclass{article}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+\begin{document}
+
+\section{Algorithm for Transcription Task Training with Noise Modeling}
+
+\begin{algorithm}
+\caption{Enhanced Training for Transcription Task}
+\label{alg:enhanced-training}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Original training set \( \mathcal{T} \), test set \( \mathcal{E} \), degradation functions \( \mathcal{D} = \{D_1, D_2, \ldots, D_n\} \)
+\State \textbf{Output:} Modified training set \( \mathcal{T'} \), model \( \mathcal{M} \)
+
+\Function{ApplyDegradation}{$\text{image}, D$}
+    \State \text{intensity} \( \leftarrow \) \Call{RandomIntensity}{}
+    \State \Return \( D(\text{image}, \text{intensity}) \)
+\EndFunction
+
+\Function{FindNearest}{$\text{sample}, \mathcal{T}, \text{metric}$}
+    \State \( \text{nearest} \leftarrow \arg\min_{x \in \mathcal{T}} \text{metric}(\text{sample}, x) \)
+    \State \Return \( \text{nearest} \)
+\EndFunction
+
+\State \textbf{Initialize} \( \mathcal{T'} \leftarrow \emptyset \)
+
+\For{\( \text{sample} \in \mathcal{E} \)}
+    \State \( \text{degraded\_test} \leftarrow \) \Call{ApplyDegradation}{sample, \( D_i \)}
+    \For{\( D \in \mathcal{D} \)}
+        \For{\( \text{train\_sample} \in \mathcal{T} \)}
+            \State \( \text{degraded\_train} \leftarrow \) \Call{ApplyDegradation}{train\_sample, \( D \)}
+            \State \( \mathcal{T'} \leftarrow \mathcal{T'} \cup \{ \text{degraded\_train} \} \)
+        \EndFor
+    \EndFor
+    \State \( \text{nearest} \leftarrow \) \Call{FindNearest}{degraded\_test, \( \mathcal{T'} \), SSIM}
+    \State \( \mathcal{T'} \leftarrow \mathcal{T'} \cup \{ \text{nearest} \} \)
+\EndFor
+
+\State \( \mathcal{M} \leftarrow \) \Call{TrainTranscriptionModel}{\( \mathcal{T'} \)}
+
+\end{algorithmic}
+\end{algorithm}
+
+
+\newpage
+
+\section{Selective Training for Transcription Task}
+
+\begin{algorithm}
+\caption{Selective Training with Noise Pattern Matching}
+\label{alg:selective-training}
+\begin{algorithmic}[1]
+
+\State \text{test\_sample} \( \leftarrow \) \Call{SelectTestSample}{\(\mathcal{F}, \mathcal{W}\)}
+
+\For {\text{metric} in [PSNR, MSE, SSIM, noise-embedding]}
+    \For {\text{criteria} in [ `noisiest', `least noisy', `nearest pattern']}
+        \State \(\mathcal{S'} \leftarrow \) \Call{SelectTrainingSubset}{\(\mathcal{S}, \text{criteria}, \text{metric}\)}
+        \State \(\mathcal{M} \leftarrow \) \Call{TrainTranscriptionModel}{\(\mathcal{S'}, \mathcal{M}\)}
+    \EndFor
+\EndFor
+
+\end{algorithmic}
+\end{algorithm}
+
+\end{document}

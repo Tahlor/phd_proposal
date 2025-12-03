@@ -1,0 +1,538 @@
+
+\documentclass[phd,electronic,oneside,twosidetoc,letterpaper,chaptercenter,parttop,lof]{byuprop}
+% Author: Taylor Archibald
+
+\usepackage[
+    bookmarks=true,
+    bookmarksnumbered=true,
+    breaklinks=false,
+    raiselinks=true,
+    pdfborder={0 0 0},
+    colorlinks=false,
+    plainpages=false,
+    ]{hyperref}
+\usepackage{graphicx}
+\usepackage{subfig}
+\usepackage{caption}
+
+
+\usepackage[all]{hypcap}
+
+%\usepackage[numbers,sort&compress]{natbib}
+
+% allow import of papers as chapters in their final pdf form. 
+\usepackage{pdfpages} 
+
+%% PACKAGES I ADDED
+\usepackage[style=numeric]{biblatex}
+\addbibresource{bib.bib}
+\usepackage{float}
+\usepackage{subcaption}
+\captionsetup[subfigure]{font=small, skip=10pt}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+
+
+\usepackage{lineno}
+\linenumbers
+
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{4}
+
+% \renewcommand\thesubfigure{(\alph{subfigure})}
+% \setlength{\subfigcapskip}{5pt} % Add space between subfloats and captions
+
+% allow full bibliography entries to appear in the main document. 
+\usepackage{setspace}
+
+% Because I use these things in more than one place, I created new commands for
+% them.  I did not use \providecommand because I absolutely want LaTeX to error
+% out if these already exist.
+\newcommand{\Title}{PAPER: Prioritizing and Partitioning Efficient Representations for Improved Document Model Training}
+\newcommand{\Author}{Taylor Archibald}
+\newcommand{\GraduationMonth}{June}
+\newcommand{\GraduationYear}{2024}
+
+% Set up the internal PDF information so that it becomes part of the document
+% metadata.  The pdfinfo command will display this.
+\hypersetup{%
+    pdftitle=\Title,%
+    pdfauthor=\Author,%
+    pdfsubject={PhD Dissertation, BYU CS Department: %
+                Degree Granted \GraduationMonth~\GraduationYear, Document Created \today},%
+    pdfkeywords={},%
+}
+
+% Rewrite the itemize, description, and enumerate environments to have more
+% reasonable spacing:
+\newcommand{\ItemSep}{\itemsep 0pt}
+\let\oldenum=\enumerate
+\renewcommand{\enumerate}{\oldenum \ItemSep}
+\let\olditem=\itemize
+\renewcommand{\itemize}{\olditem \ItemSep}
+\let\olddesc=\description
+\renewcommand{\description}{\olddesc \ItemSep}
+
+% Important settings for the byumsphd class.
+\title{\Title}
+\author{\Author}
+
+\committeechair{Tony Martinez}
+\committeemembera{Bryan Morse}
+\committeememberb{Parris Egbert}
+\committeememberc{Mark Clement}
+
+% \yearcopyrighted{\GraduationYear}
+
+\documentabstract{%
+Labeling data for document processing remains a crucial but often overlooked endeavor. To achieve optimal results, labels are often meticulously crafted to align with the nuances of the specific document collection. This typically requires a project manager to review a collection extensively and establish specific labeling protocols for each class of document for processing and record linking. Moreover, collections are often not IID, and consequently selecting a training set by random sampling may be an inefficient strategy. For heterogeneous document collections, we champion a triage strategy: partitioning document images based on their appropriateness for training, evaluation, inference, or exclusion from automated processing. We propose several approaches for this a priori categorization to facilitate both clustering of similar document types and degradation evaluation. First, we employ comprehensive semantic segmentation, decomposing documents into diverse elements—handwriting, printed text, form components, and other layers. Second, we evaluate self-supervised techniques for extracting document regularity and clustering similar documents. Finally, we explore how document degradation metrics can be used for optimal training set selection. 
+% unearthing wisdom from our shared written heritage.
+
+% The intricacies of labeling document for [inference] is critical but has largely been overlooked. labels are particularly important for narrowly tailored document annotation models to maximize performance. Given a heterogeneus document collection to be annotated, we advocate a triage approach, and argue that some documents are well-suited for labeling, inference, and others to be excluded from the pipeline 
+% * to perform this apriori selection, we need tools to understand the kinds of documents and forms in a dataset before they are labeled
+% * we want to both cluster similar forms/document types AND understand what anomalies there are (backgrounds, degradation, borders, lighting, margin notes) to ensure adequate sampling and anomaly handling
+% * we can do this by semantic segmentation to date to decompose documents into constituent elements, including handwriting, printed text, form components, and degradation analysis. 
+% * this decomposition enables documents to be assessed in these different dimensions 
+
+% By enabling a nuanced assessment of form, content, structure, and degradation, these techniques facilitate the creation of tailored models that promise higher precision and accuracy, thus contributing to the broader effort of extracting wisdom from our shared written heritage.
+
+% (4) Evaluation of techniques for bootstrapping models for low-resource documents using synthetic data.
+}
+
+% \documentkeywords{%
+%     document analysis, handwriting recognition, semantic segmentation, unsupervised document classification
+% }
+
+% \acknowledgments{%
+%     Thanks go to the ECEn style file authors for providing both a reasonable initial style and the motivation to abandon it.  Additional thanks to CS students who have updated the original file over the years.  
+% }
+
+\department{Computer~Science}
+\graduatecoordinator{Grad~Coordinator}
+% \collegedean{College~W.~Dean}
+% \collegedeantitle{Associate~Dean}
+
+% Customize the name of the Table of Contents section.
+\renewcommand\contentsname{Table of Contents}
+
+% Remove all widows an orphans.  This is not normally recommended, but in a
+% paper dissertation there is no reasonable way around it; you can't exactly
+% rewrite already-published content to fix the problem.
+\clubpenalty 10000
+\widowpenalty 10000
+
+% Allow pages to have extra blank space at the bottom in order to accommodate
+% removal of widows and orphans.
+\raggedbottom
+
+% Produce nicely formatted paragraphs. There is nothing additional to do.  In
+% case you get some problems, surround your text with
+% \begin{sloppy} ... \end{sloppy}. If that does not work, try
+% \microtypesetup{protrusion=false} ... \microtypesetup{protrusion=true}
+\usepackage{microtype}
+
+\begin{document}
+
+% Produce the preamble
+\microtypesetup{protrusion=false}
+\maketitle
+\microtypesetup{protrusion=true}
+\section{Introduction} 
+
+% Document processing is not good enough
+The digital age has led to exponential growth in the realm of document collections. These documents, ranging from government archives to historical manuscripts, from legal contracts to medical records, constitute a trove of untapped knowledge. Yet, the challenge of automatically transcribing, categorizing, annotating, and otherwise making the information accessible remains a significant barrier to realizing their potential. % of this wellspring of knowledge 
+
+For the present context, we define transcription as the systematic conversion of speech or handwritten text into machine-readable and typewritten text. Document categorization refers to the systematic classification of documents into predefined categories or clusters based on specific criteria, which may include content, structure, origin, language, script, period, or degradation characteristics, among others. Annotation refers to the systematic addition of meta-information to various elements within a document, including text labeling, bounding boxes, semantic relationships, layout analysis, attribute annotation, and complex hierarchies, to facilitate machine learning model training and document interpretation.
+
+Deep learning methods dominate state-of-the-art document processing techniques, excelling when the task is well-defined, abundant labeled examples are available, and the training set closely mirrors the inference samples. Some general-purpose models~\cite{huangLayoutLMv3PretrainingDocument2022,appalarajuDocFormerEndtoEndTransformer2021,davisEndtoEndDocumentRecognition2023} can even perform some measure of automated understanding, which is useful when a task is comparatively easy or high accuracy is not vital. However, if a narrowly defined task requires high accuracy, a specialized model trained on extensive, task-specific data can often outperform a general-purpose one.
+
+One of the key challenges in the document domain is heterogeneity within a collection. Consider, for example, historical newspapers from diverse locations and times; their distinctive characteristics like language, script, layout, and quality necessitate a robust and varied training set, the exact nature of which may be challenging to determine a priori. In assessing a model's performance, a data scientist ought to understand the kinds of documents that lead to failures, thereby directing the acquisition of more targeted training data for those specific cases. We broadly outline a data scientist's process as:
+
+\begin{enumerate}
+    \item \textbf{Labeling and Creating Training Data:} Each document must be carefully labeled to create training data that feeds into the model's learning process. This data needs to be highly representative of the collection, taking into account variations in handwriting, print, layout, and degradation levels. An uneven representation can lead to biases and inaccuracies in the model's output.
+    \item \textbf{Handling Outlier Documents:} Collections often contain outlier documents, where only a few instances of a particular type or style are present. Manually keying these documents may be more cost-effective than building a specific model to process them, but this decision requires a deep understanding of the collection and the ability to identify such outliers accurately.
+    \item \textbf{Assessing Model Failures:} Understanding where and why a model fails is essential. Is it struggling with severely degraded documents? Is it a particular layout or handwriting style that is causing the problem? Data scientists must delve into these questions to refine their models.
+\end{enumerate}
+
+If data scientists can gain a nuanced understanding of the kinds of documents within a collection, they can select more representative training data, thereby building models with better performance. However, gaining this understanding is no small feat. Document collections are often vast, complex, and filled with subtle variations that might not be immediately apparent, as illustrated in Figure~\ref{fig:manhattan_voter}.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.45\textwidth]{images/manhattan_voter.png}
+  \caption{The ways document structure can be abused by a writer are copious and difficult to model. On this voter registration page, one of the columns is cropped, leading the writer to compress multiple columns into one. Identifying these issues and their frequency early can lead to better models and labeling cost savings.}
+  \label{fig:manhattan_voter}
+\end{figure}
+
+One helpful technique is to group documents based on visual similarity, utilizing an embedding—a mathematical encapsulation that compresses the image into a vector form. While this approach can be used to cluster images based on visual texture and form, it may not necessarily translate into semantic or functional similarity. Historical census records, for instance, can span different eras, embodying varying formats, styles, and quality of print. Grouping these documents purely by visual similarity may overlook critical variations in design that inform how a model should interpret and analyze the content if it is predisposed to give more weight to surface-level visual cues such as background, centering, lighting, and so forth. A balanced approach that incorporates both visual cues and semantic intricacies is crucial for developing models capable of capturing the multi-dimensional nature of document collections.
+
+We propose such an approach to grouping and categorizing documents within diverse and complex collections that will help with key challenges in labeling, training, and evaluation. We introduce advances in document semantic segmentation, self-supervised document clustering, and degradation assessment, providing tools that data scientists can use to better understand a collection to make informed decisions regarding training set selection, which can lead to more accurate and efficient transcription and annotation workflows.
+
+\section{Related Work}
+
+Deep learning, characterized by its use of many-layered neural networks for automated learning, has revolutionized the way we process images and documents. Much of our work builds on recent advances in deep learning.
+
+\subsection{Embeddings}
+Neural networks like convolutional neural networks (CNNs) have been instrumental in creating compressed vector representations of images, known as embeddings. These embeddings allow the output features from a network trained on one visual task to be re-purposed for novel generic applications, including semantic clustering and efficient transfer to other tasks~\cite{donahueDeCAFDeepConvolutional2014, oquabLearningTransferringMidlevel2014}.
+
+These embedding vectors are typically high dimensional. This high dimensionality can sometimes be a barrier to understanding and visualizing the underlying structures within the data. To address this, dimensionality reduction techniques are often employed, transforming the high-dimensional space into a more manageable, lower-dimensional space while preserving significant relationships or structures. Techniques such as Principal Component Analysis (PCA)~\cite{pearsonLIIILinesPlanes1901}, t-Distributed Stochastic Neighbor Embedding (t-SNE)~\cite{maatenVisualizingDataUsing2008}, and Uniform Manifold Approximation and Projection (UMAP)~\cite{mcinnesUMAPUniformManifold2020} are commonly used for this purpose. These methods not only facilitate visualization but also enhance the interpretability of the embeddings, allowing for a more intuitive understanding of the relationships and patterns within the data.
+
+One type of neural network well-suited for computing embeddings is the autoencoder~\cite{kramerNonlinearPrincipalComponent1991}. An autoencoder is a neural network that is trained in a self-supervised fashion to map input data into a fixed-length vector and then map it back to the original input data. A recent advancement in this field is the development of masked autoencoders~\cite{heMaskedAutoencodersAre2021}, which are scalable self-supervised learners for computer vision. The MAE approach involves masking random patches of the input image and reconstructing the missing pixels using an asymmetric encoder-decoder architecture. By masking a high proportion of the input image, such as 75\%, a nontrivial and meaningful self-supervisory task is created. This approach is often used as a pretraining task that improves model performance after it is fine-tuned relative to an identical model that was not pretrained.
+
+\subsection{Document Binarization and Segmentation}
+
+Deep learning can also be applied to document processing tasks, such as binarization. Binarization is a special case of semantic segmentation that aims to classify pixels as either foreground (usually text) or background, simplifying the image to a binary representation. Binarization has been done with CNNs~\cite{tensmeyerDocumentImageBinarization2017,ronnebergerUNetConvolutionalNetworks2015}. \cite{ronnebergerUNetConvolutionalNetworks2015} employed a semantic segmentation architecture from medical imaging known as the U-Net~\cite{ronnebergerUNetConvolutionalNetworks2015} and used it to win the 2017 Document Image Binarization (DIBCO) competition~\cite{pratikakisICDAR2017CompetitionDocument2017}. 
+
+A semantic segmentation task similar to image binarization involves dividing a document image into its constituent parts, such as handwritten and printed sections. The task has been addressed primarily through generating synthetic datasets of superimposing handwritten text onto printed documents~\cite{joHandwrittenTextSegmentation2020,vafaieHandwrittenPrintedText2022, gholamianHandwrittenPrintedText2023}. \cite{vafaieHandwrittenPrintedText2022}~introduces the WGM-SYN dataset, with printed text taken from ``Pilotprojekt zur Wiedergutmachung'' archival documents, % 3335+430+430
+and \cite{gholamianHandwrittenPrintedText2023} introduces SignaTR6K, which contains crops of legal documents with superimposed signatures. % 5169, 530, 558, for train, validation, and test.
+Notably, these datasets do not incorporate the wealth of varied backgrounds and degradations that some recent binarization datasets do, including \cite{groleauShabbyPagesReproducibleDocument2023} and \cite{sadekarLSHDIBLargeScale2022}.
+
+In addition to binarization, a growing interest has emerged in segmenting documents into various kinds of classes, including tables, titles, margins, and other structural elements. This segmentation process is vital for understanding the layout and content of documents, and it has been approached through diverse methodologies and techniques. \cite{chenConvolutionalNeuralNetworks2017} proposed a simple CNN architecture for page segmentation of handwritten historical documents, achieving competitive results against deeper architectures. \cite{siddiquiRethinkingSemanticSegmentation2019} introduced a dual-headed architecture for table
+structure recognition, achieving state-of-the-art results on ICDAR-13 by imposing valid constraints on the problem space. \cite{banerjeeSwinDocSegmenterEndtoEndUnified2023} presented a unified transformer encoder-decoder architecture for end-to-end instance segmentation of complex layouts in document images, demonstrating superior performance on various benchmarks. \cite{drobyUnsupervisedDeepLearning2020} offered an unsupervised deep learning method for page segmentation, using a siamese neural network to differentiate between patches, showing effectiveness comparable to supervised methods. \cite{lieblEvaluationDNNArchitectures2021} conducted a systematic evaluation of different backbone architectures and configurations for separating text from non-text content in historical documents, identifying optimal approaches for various tasks. 
+
+\subsection{Active Learning}
+Deep learning models, while powerful, often require vast amounts of labeled data to achieve high performance, placing a premium on both the quantity and quality of the annotations. The necessity for large, cleanly labeled datasets can be a significant barrier, particularly in specialized domains, emphasizing the importance of sample efficiency in training these models. Active learning, a machine learning paradigm where the algorithm selectively queries the user or another information source to obtain labels for the most informative examples in the dataset, aims to build more accurate models with fewer labeled instances by focusing on the samples that provide the most valuable information for learning, which has been studied extensively in deep learning~\cite{senerActiveLearningConvolutional2018,renSurveyDeepActive2021,galDeepBayesianActive2017a}.
+
+For document collections specifically, In the study by Saifullah et al.~\cite{saifullahAnalyzingPotentialActive2023}, the authors explore the application of existing active learning to reduce the costs of data annotation in the context of document image classification. Shekhar et al.~\cite{shekharOPADOptimizedPolicyBased2022a} introduced the OPAD framework, which employs reinforcement policy for active learning in document content detection tasks. While showing some performance improvement in tasks like layout parsing and object detection, it also extends to weak labeling, reducing annotation costs. However, the framework's reliance on reinforcement learning adds complexity, requires many labelling and model training iterations, and fails to leverage human expert understanding of documents' semantic structures.
+
+While active learning presents a promising avenue for enhancing model training efficiency, its practical application often encounters challenges. The necessity for numerous back-and-forth iterations with annotators may render it impractical in a production system, particularly when only the first iteration is feasible in many projects. Moreover, it is precisely this first iteration where active learning methods generally offer no insight. Furthermore, active learning approaches have not been broadly tailored to document tasks and fail to leverage expert human document understanding.
+
+\section{Thesis Statement}
+
+We introduce a suite of innovative techniques primarily tailored to categorize arbitrary, unlabeled document collections, which can aid in complex document transcription and annotation processing pipelines.
+
+\section{Project Description}
+
+A core objective of this research is the development of methodologies for steerable document clustering. Clustering documents based on specific, user-defined attributes, such as form layout, printed or handwritten content, or degradation attributes, presents a pathway to understand the nuanced intricacies within large document collections. These insights enable data scientists to make informed decisions concerning the selection of documents for training, evaluation, and model performance analysis.
+
+The primary method for clustering these documents involves the computation of embeddings using a neural network. Let \( f: d \rightarrow \mathbb{R}^n \) be an embedding function that maps some document \( d \) into an \( n \)-dimensional vector space, where the embedding captures essential features and attributes,
+
+\begin{equation}
+\mathbf{e}_d = f(d).
+\end{equation}
+
+Often, the embedding function takes the form of a neural network, where the embedding is a kind of instrumentally useful waypoint in the computation of a specific task on which the network is trained. This task is frequently similar to, yet distinct from, the task for which the embedding is intended. Consequently, without input and guidance from human experts, the generated embedding may lead to clustering based on superficial features or other shortcuts the network learned to exploit in the initial task rather than aligning with the most useful semantic features~\cite{geirhosShortcutLearningDeep2020}. 
+
+\subsection{Embedding Aggregation}\label{sec:embedding_aggregation}
+To overcome these limitations, we consider several different embeddings, each representing distinct attributes of $d$ such as form layout, handwriting styles, or degradation type. These embeddings can then be concatenated and weighted by some parameter $\lambda$ according to the problem needs.
+
+% Formally, given the embeddings for different attributes $\mathbf{e}_1, \mathbf{e}_2, \ldots, \mathbf{e}_m $, 
+% we can concatenate them and weight them with a set of lambda coefficients $\lambda = [\lambda_1, \lambda_2, \ldots, \lambda_m]$:
+
+Formally, given the embeddings for different attributes $\mathbf{e}_1, \mathbf{e}_2, \ldots, \mathbf{e}_m$, we can concatenate them and weight them with a set of lambda coefficients $\boldsymbol{\lambda} = [\lambda_1, \lambda_2, \ldots, \lambda_m]$:
+
+\begin{equation}
+\mathbf{e}_d^{\text{{wtd}}} = \lambda_1 \mathbf{e}_1(d) \oplus \lambda_2 \mathbf{e}_2(d) \oplus \ldots \oplus \lambda_m \mathbf{e}_m(d),
+\end{equation}
+
+We will also perform a sensitivity analysis of these embeddings. Specifically, we might perturb the image prior to computing the embedding using transformations that we desire the embedding to be invariant to, such as minor affine transforms or synthetic degradations. This can be expressed formally as applying a set of transformation functions \( \mathcal{T}_1, \mathcal{T}_2, \ldots, \mathcal{T}_n \) to the original document \( d \), creating a set of transformed documents:
+
+\[
+d_j = \mathcal{T}_j(d), \quad j = 1, 2, \ldots, n.
+\]
+
+The corresponding embeddings for these transformed documents are then:
+
+\[
+\mathbf{e}_{i,j} = f(d_j),
+\]
+
+where \( f \) is the original embedding function. By considering these transformed embeddings along with the original embedding, we seek to create a more robust and invariant representation. Several aggregation methods, such as mean embedding, variance-penalized aggregation, and weighted sum, can be applied to achieve this goal.
+
+\begin{itemize}
+    \item \textbf{Mean Embedding}: We compute the average of the embeddings,
+    \[
+    \bar{\mathbf{e}}_i = \frac{1}{n+1} \left( \mathbf{e}_i + \sum_{j=1}^{n} \mathbf{e}_{i,j} \right),
+    \]
+
+    where $n$ is the number of transformations.
+
+    \item \textbf{Variance-Penalized Aggregation}: This method aims to penalize features with high variance across different transformations. It can be defined as:
+
+    \[
+    \bar{\mathbf{e}}_i = \frac{1}{n+1} \left( \mathbf{e}_i + \sum_{j=1}^{n} \frac{1}{\sigma_j^2 + \epsilon} \mathbf{e}_{i,j} \right),
+    \]
+
+    where $\sigma_j^2$ is the variance of the $j$-th feature across transformations, and $\epsilon$ is a small constant to avoid division by zero.
+
+    \item \textbf{Weighted Sum}: Another option is to assign different weights to different transformations, based on their relevance to the task:
+
+    \[
+    \bar{\mathbf{e}}_i = w_0 \mathbf{e}_i + \sum_{j=1}^{n} w_j \mathbf{e}_{i,j},
+    \]
+
+    where the weights $w_j$ can be learned or predefined based on the task.
+\end{itemize}
+
+The chosen aggregation method should align with the specific characteristics and requirements of the document images and the intended downstream tasks. Experimentation and validation on real data will be vital to select and fine-tune the best approach.
+
+Depending on the embedding model, it may be optionally trained to learn invariant representations, which is a possible alternative to a sensitivity analysis for computing an invariant embedding that we may explore. One benefit of a sensitivity analysis is it allows one to choose the invariant parameters at test time.
+
+\subsection{Embedding Network Architecture}
+
+We plan to test several different architectures and training regimes for computing the embedding. Since we expect documents may be slightly offset from highly similar ones, architectures with some degree of translational invariance are preferred. At a minimum, we intend to test a CNN pretrained on ImageNet~\cite{dengImageNetLargescaleHierarchical2009}, a MAE image transformer pretrained on documents~\cite{liDiTSelfsupervisedPretraining2022}, and an architecture pretrained with other self-supervised learning objectives~\cite{chenSimpleFrameworkContrastive2020,zbontarBarlowTwinsSelfSupervised2021,siddiquiSelfSupervisedRepresentationLearning2021,caronUnsupervisedLearningVisual2021,chenExploringSimpleSiamese2021}.
+
+\subsection{Document Semantic Segmentation}
+
+One way to compute different embeddings for a single document is to first decompose it into its constituent elements through document semantic segmentation. This facilitates the extraction and analysis of specific features within the document, such as handwriting, pre-printed text, images, and noise, which can be invaluable in making pre-labeling category assignments. A mask for pre-printed text serves as an anchor for unsupervised form classification. Knowing where handwriting appears on the page allows one to evaluate how much of the document was filled in, which may be critical to ensure parts of the document that are less commonly filled in are adequately sampled.
+
+\subsubsection{Synthetic Image Generation for Training}
+
+Training a robust model for semantic segmentation necessitates a varied and rich dataset. To this end, we generate synthetic images that are purposefully degraded to simulate real-world challenges. This artificial degradation injects noise and other distortions to create a more realistic training scenario, as shown in  \ref{fig:synthetic_segmentation}(a). The corresponding ground truth,  \ref{fig:synthetic_segmentation}(b), delineates distinct classes for handwritten portions, printed text, and form elements, enabling precise supervision during the training process.
+
+% First row
+\begin{figure}[h]
+  \centering
+  \subfloat[An example of a synthetic image that has been degraded for training a segmentation model.]{\includegraphics[width=0.45\textwidth]{images/segmentation_synth.png}}
+  \hspace{5mm}
+  \subfloat[The corresponding ground truth with classes for handwritten portions, printed text, and form elements.]{\includegraphics[width=0.45\textwidth]{images/segmentation_synth_gt.png}}
+  \caption{Synthetic image segmentation and corresponding ground truth.}
+  \label{fig:synthetic_segmentation}
+
+\end{figure}
+
+
+A significant advantage of employing synthetic data for semantic segmentation is the cost-effective generation of additional data sets tailored to specific needs. As the parameters of interest evolve, synthetic data can be readily adapted and expanded to meet different challenges. In the context of document analysis, our approach is unique in many aspects:
+
+\begin{enumerate}
+  \item \textbf{Distinct Treatment of Images}: Unlike other datasets, we consider images as their own class, separate from other elements within the document, to ensure that image content is treated uniquely in the segmentation process.
+  \item \textbf{Separation of Text from Pre-Printed Elements}: While some existing datasets distinguish between handwriting and all other pre-printed shapes and text (including grids, checkboxes, lines, printed text), our approach has text as a distinct class from these other printed elements. This granularity facilitates a more precise understanding of document structure and content.
+  \item \textbf{Inclusion of Document Seals}: We use document seals from \cite{yuICDAR2023Competition2023}.
+  \item \textbf{Realistic Document Degradations}: We use \cite{Ocrodeg2023} and \cite{theaugraphyprojectAugraphyAugmentationPipeline2023} to simulate actual documents better.
+  \item \textbf{Attention to Document Background and Edges}: The inclusion of various backgrounds and edges further enriches the dataset's complexity.
+  \item \textbf{Variable Resolutions and Scales}: Our synthetic images cover a wide range of resolutions and scales, promoting robustness in handling different document types.
+  \item \textbf{Font Diversity}: With over 10,000 fonts included, we ensure that the model is exposed to a broad spectrum of text styles.
+  \item \textbf{Seamless Cloning Compositing}: We employ seamless cloning~\cite{perezPoissonImageEditing2023} when compositing handwriting onto backgrounds to minimize the kinds of artifacts depicted in Figure~\ref{fig:iam_example}. 
+\end{enumerate}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.45\textwidth]{images/iam_example.png}
+  \caption{A handwriting image with rectangular artifacts around each character.}
+  \label{fig:iam_example}
+\end{figure}
+
+
+The utilization of synthetic image generation in our work demonstrates a comprehensive and thoughtful approach to training, allowing for precise control and extensive variety in the data. This strategy greatly enhances the model's ability to generalize and perform effectively on unseen real-world documents.
+
+
+
+
+\subsubsection{Segmentation for Clustering Control}
+
+Semantic segmentation is a fundamental task in computer vision that involves classifying each pixel in an image into predefined classes, thereby providing a detailed understanding of the image at the pixel level. The problem can be mathematically represented by a function \( S: \mathbb{R}^{H \times W \times C} \rightarrow \mathbb{Z}^{H \times W} \), where \( S(I) \) takes an input image \( I \) of height \( H \), width \( W \), and \( C \) channels, and maps it to a segmented image with class labels for each pixel. The objective is to find:
+
+\begin{equation}
+\min_{\theta} \mathcal{L}(S(I; \theta), Y)
+\end{equation}
+where \( \theta \) represents the parameters of the segmentation function \( S \), and \( Y \) is the ground truth segmentation.
+
+In the initial stage of our research, we employ the U-Net architecture for this task, a popular convolutional neural network known for its efficacy in biomedical image segmentation. It utilizes an encoding path to capture context and a decoding path for precise localization. Results on real-world documents from these models trained on our synthetic datasets are shown in Figure~\ref{fig:real_segmentation}. 
+
+Embeddings could then be computed on the resulting segmentation masks or on the original image restricted to the segmentation mask of interest. A data scientist can analyze each embedding independently or experiment with combining them as described in Section~\ref{sec:embedding_aggregation}.
+
+% Second row
+\begin{figure}[h]
+  \centering
+  \subfloat[An image that has been processed by a model trained to segment images based on the synthetic dataset.]{\includegraphics[width=0.3\textwidth]{images/segmentation_original.png}}
+  \hspace{5mm}
+  \subfloat[Shows the predicted printed text elements.]{\includegraphics[width=0.3\textwidth]{images/segmentation_print.png}}
+  \hspace{5mm}
+  \subfloat[Shows handwritten elements.]{\includegraphics[width=0.3\textwidth]{images/segmentation_hw.png}}
+  \caption{Segmentation of images showing original, printed, and handwritten elements.}
+  \label{fig:real_segmentation}
+\end{figure}
+
+In addition to the aforementioned classes, we may investigate and introduce embeddings that encode other relevant classes that could contribute to a more comprehensive understanding of the document's structure and content. This may include layout features, such as margins, headings, footnotes, or distinct blocks of content.
+
+\subsubsection{Self-Supervised Reconstruction}
+
+A prevalent approach for learning rich representations is self-supervision, wherein the data itself provides the supervisory signal, thereby reducing the need for labeled data. One frequently encountered task within this paradigm is reconstruction. In our specific context, reconstruction may prove valuable for isolating particular regularities that align with a clustering objective (e.g., form types), while effectively filtering out unpredictable elements such as noise and handwriting.
+
+One candidate for this approach is the Masked Autoencoder (MAE), a neural network architecture designed for tasks such as vision pretraining, data compression, and denoising. By training the autoencoder to reconstruct an input while intentionally masking certain non-essential parts, the model concentrates on salient characteristics vital for a specific task. This process enhances the extraction and utilization of relevant features.
+
+The reconstruction loss of a masked autoencoder can be represented as:
+\begin{equation}
+    L(x, \hat{x}) = \sum_{i \in \Omega} \left\| x_i - \hat{x}_i \right\|^2
+    \label{eq:mae_loss}
+\end{equation}
+
+In Equation~\ref{eq:mae_loss}, $L(x, \hat{x})$ denotes the loss between the original input $x$ and the reconstructed input $\hat{x}$, and $\Omega$ signifies the set of essential elements on which the model is trained to focus. The dissimilarity between the corresponding elements is quantified using the Euclidean distance.
+
+In our context, we employ the masked autoencoder for selectively reconstructing document attributes such as printed text and form elements, while ignoring noise or handwritten components. By doing so, the masked autoencoder accentuates the underlying document structure, rendering it more conducive for clustering based on visual and structural characteristics.
+
+Figure~\ref{fig:masked_autoencoder} illustrates an application of the masked autoencoder on a historical document. The autoencoder reconstructs the image with non-essential regions masked, focusing on the printed text elements. The segmented regions of interest guide the masking process, and the resultant reconstructed image may be employed for further analysis or clustering, as required.
+
+\begin{figure}[h]
+  \centering
+  \subfloat[A 1950 US census document.]{\includegraphics[width=0.3\textwidth]{images/mae_original.png}}
+  \hspace{5mm}
+  \subfloat[Same image that has been patchified and masked.]{\includegraphics[width=0.3\textwidth]{images/mae_mask.png}}
+  \hspace{5mm}
+  \subfloat[The reconstructed image. Note that the reconstruction captures regularities in the form but not handwritten variations or other abnormalities.]{\includegraphics[width=0.3\textwidth]{images/mae_reconstruction.png}}
+  \caption{1950 US census document: original, masked, and reconstructed versions.}
+  \label{fig:masked_autoencoder}
+\end{figure}
+
+While MAEs can be used to compute embeddings directly, we found these embeddings were limited in their ability to cluster identical forms that have been slightly translated. This may be related to the patchification process, which may result in embeddings that are not particularly translationally invariant. While generalizing MAE networks to embody the kinds of invariances of interest is a possible avenue of further research~\cite{chuConditionalPositionalEncodings2023}, using it to distill regularities to be used with other embedding networks may be independently useful.
+
+\subsection{Degradation Modeling}
+% IF you're going to propose this, you have a lot you need to read. SSIM was going after this, you need to understand fourier analysis, etc. What is your idea here? The main innovation is using a denoising autoencoder to get a ground truth, and THEN SAMPLING!
+% Predictive degradation: Take a clean, electronic document, perform some degradations to it. Use a UNet to predict the delta between the clean and degraded document. Or use a denoising autoencoder and calculate the difference between the clean and degraded document.
+
+In the field of document analysis, especially for historical records, one of the most significant challenges lies in dealing with the degradation. Aging, exposure to elements, and poor preservation practices can lead to documents becoming stained, torn, or faded. Ensuring a training set exemplifies the most challenging forms of degradation is critical for optimal performance.
+
+To assist with this, we often simulate document degradation to ensure models generalize well to real-world documents, an example of which is depicted in Figure~\ref{fig:synthetic_degradation}. These degradations include adding Gaussian noise, simulating bleed through, blurring, among others, that mimic the real-world degradation process. These degradations can be either handcrafted or learned degradation algorithms, as in \cite{tensmeyerGeneratingRealisticBinarization2019a,UnpairedDocumentImage2023}.
+
+\begin{figure}[h]
+  \centering
+  \subfloat[A 1950 US census document.]{\includegraphics[width=0.45\textwidth]{images/degradation_clean.jpg}}
+  \hspace{5mm}
+  \subfloat[A synthetically degraded version made to appear as a bad photo copy.]{\includegraphics[width=0.45\textwidth]{images/degradation_degraded.jpg}}
+  \caption{Comparison of a 1950 US census document and a synthetically degraded version.}
+    \label{fig:synthetic_degradation}
+\end{figure}
+
+Cutting-edge developments in document denoising enable the prediction of a noise-free document image from a degraded one, which can boost the performance of optical character recognition engines~\cite{tataDocumentImageCleaning2023}. We can also use a denoising network to estimate document degradation.
+
+Let \( g(D; \theta) \) be our denoising function, where \( D \) is the degraded document and \( \theta \) represents the parameters learned by a denoising neural network. The model's estimate of the clean document, \( \hat{C} \), can be given as \( \hat{C} = g(D; \theta) \).
+
+Estimating document degradation can then be formulated as a regression problem, where the objective is to identify a measure of degradation between  \( \hat{C} \) and the degraded document \( D \). The deviation between \( \hat{C} \) and \( D \) is given by:
+
+\begin{equation}
+    \hat{\Delta} = \hat{C} - D
+\end{equation}
+
+A simple degradation metric is the Mean Squared Error (\( \text{MSE} \)) between \( \hat{C} \) and \( D \), or the \( L_2 \) norm of \( \hat{\Delta} \):
+
+\begin{equation}
+    \text{Degradation Metric} = \lVert \hat{\Delta} \rVert_2 = \lVert \hat{C} - D \rVert_2 .
+\end{equation}
+
+Other ways to measure degradation include the Peak Signal-to-Noise Ratio (PSNR), which compares the peak amplitude of the signal in the original image to the magnitude of the error noise, and the Structural Similarity Index (SSIM)~\cite{wangImageQualityAssessment2004}, which captures various attributes like luminance, contrast, and structure.
+
+We will evaluate the effect of using degradation metrics to construct the training set. Beyond this, we hope to explore any deficiencies of these approaches, for instance, whether there certain kinds of degradations that disproportionately affect model performance relative to changes in the metric, and introduce more fine-grained measures of degradation that strongly correlate with model performance. 
+
+One way to do this might be creating a labeled degradation dataset for supervised degradation quantification by using specific degradation algorithms on a clean dataset. In the case of occlusion degradations, a possible metric might be
+
+\begin{equation}
+    \text{OSS} = \frac{\text{Number of Occluded Pixels}}{\text{Total Pixels}} \times \text{Severity of Occlusion}.
+\end{equation}
+This metric could be further refined by combining it with the segmentation model to estimate how much occlusions affect a region or layer of interest (e.g., handwritten characters). Unsupervised methods for clustering $\Delta$ is another possible avenue for exploration.
+
+
+
+\section{Validation}
+
+Each facet of our proposed strategy can be independently validated and evaluated for its additive value in the grander schema of optimal training set selection. That is, given a budget of $L$ samples, we seek to approximate the core set $S \subset D$ a priori that maximizes performance on some objective $f$:
+
+\begin{equation}  
+    S = \arg\max\nolimits_{S' \subset D, |S'| \leq L} f(S') .
+\end{equation}
+
+Hence, we will train transcription and segmentation models on datasets such as PRImA~\cite{antonacopoulosICDAR2009Page2009} and compare performance when the training set selection is informed by our process versus random selection. To preclude inadvertent optimization of the metrics on the test set, a dedicated hold-out test set will be employed. This dataset shall be completely segregated from the datasets used to inform our training set selection process. The hold-out test set will only be accessed for final evaluations, ensuring that the metrics and methods developed do not have any aprioristic knowledge of the test data.
+
+% particularly when datasets has class imbalance issues
+
+% The task of discovering \( S \) entails a nuanced balancing act between two pivotal elements: representational diversity and information density. Representational diversity, \( d(S') \), quantifies how well the subset captures the entire range of features or characteristics present in the original dataset \( D \). On the other hand, information density, \( i(S') \), gauges the amount of salient information per sample, focusing on the richness and complexity of the data points in \( S' \). The optimal \( S \) thus emerges as a compromise between these two imperatives.
+
+\subsection{Semantic Segmentation}
+
+To measure the effect of our semantic segmentation, we intend to compare to the intersection over union (IoU) baselines established in \cite{joHandwrittenTextSegmentation2020,vafaieHandwrittenPrintedText2022, gholamianHandwrittenPrintedText2023} on the SignaTR6K and WGM-SYN datasets. Since the scope of the segmentation we seek is far greater than prior works, we will establish baseline performance on our new task using these same metrics in addition to reporting the Sørensen–Dice coefficient, precision, and recall.
+
+Segmentation masks can also be evaluated by how effective they are in downstream tasks, such as finding representative embeddings and degradation metrics.
+
+\subsection{Embedding Evaluation}
+
+We perform the semantic segmentation and self-supervised tasks in part to find better embeddings. The efficacy of any embeddings we compute can be evaluated by how well they improve form classification. While Tobacco-3482~\cite{lewisBuildingTestCollection2006} and RVL-CDIP~\cite{harleyEvaluationDeepConvolutional2015} are often used for document classification, these datasets tend to focus on semantic classes of documents (memo, email, advertisement, etc.), while we are more interested in fine-grained structural similarity of document images (Form A, Form B, etc.). Hence, we intend to use the NIST Special Forms Database 2 tax dataset~\cite{dimmickStructuredFormsDatabase2010}, composed of 5590 tax forms and 20 classes, and a subset of the US 1950 Census form dataset~\cite{1950CensusHome}, composed of 9,191 census forms with 5 very similar classes.
+
+To evaluate the embeddings for the form classification task, we will employ the following methods:
+\begin{enumerate}
+    \item \textbf{Linear Probe:} We will evaluate the classification accuracy after training a linear probe given the input embedding.
+    \item \textbf{Clustering:} We will evaluate classification accuracy after using an unsupervised clustering algorithm, such as $k$-means, where $k$ is the number of classes, and using the corresponding bijective mapping from clusters to classes that maximizes overall accuracy. % Sinkhorn-Knopp
+\end{enumerate}
+
+\subsubsection{A Sampling Method to build a Training Set from Embeddings}
+While a primary objective of computing better embeddings is to assist the data scientist directly through the ability of visualizing dimensionally reduced embeddings, we can also evaluate the effect of sampling these embeddings to create better training sets.
+
+When building a training set from our embeddings, we may want to balance diversity with representativeness. If our goal is diversity, we want to ensure the training set spans the entire range of the underlying data distribution. Maximizing this coverage helps ensure that our training set is diverse, and that every kind of document is equally represented in our training set.
+
+If we are less concerned with performance on uncommon document types, we might be interested in drawing more samples from the densest parts of the embedding space. Our model may benefit more from learning the most common document types well at the expense of, e.g., outlier performance.
+
+\subsubsection{Sampling Objective}
+
+Let \( S' \) be the subset of samples selected, where \( |S'| \leq L \). The objective function \( f(S') \) aims to optimize a combination of coverage and density:
+
+\begin{equation}
+    f(S') = \alpha \cdot \log \left| \text{Cov}(S') \right| + (1 - \alpha) \cdot \text{KDE}(S'),
+\end{equation}
+where \( \alpha \) is a hyperparameter that controls the trade-off between coverage and density, \( \text{Cov}(S') \) is the covariance matrix of the selected samples, and \( \text{KDE}(S') \) is the kernel density estimate of the same.
+
+The term \( \log \left| \text{Cov}(S') \right| \) attempts to maximize the determinant of the covariance matrix, thereby capturing as much diversity in \( S' \) as possible.
+
+\(\text{KDE}(S') \) computes a non-parametric estimation of the probability density function of the selected sample. Intuitively, it gauges how much of the data's natural clustering is captured by \( S' \).
+
+\subsubsection{A Greedy Algorithm}
+
+The algorithm proceeds in the following steps:
+
+\begin{enumerate}
+    \item \textbf{Initialization}: Initialize \( S' = \emptyset \).
+    
+    \item \textbf{Iterative Steps}: For \( i = 1, 2, \ldots, L \),
+    \begin{itemize}
+        \item Select \( x_i \) such that
+        \begin{equation}
+            x_i = \arg\max_{x \in S \setminus S'} f(S' \cup \{x\}).
+            \label{eq:greedy_step}
+        \end{equation}
+        
+        \item Add \( x_i \) to \( S' \).
+    \end{itemize}
+\end{enumerate}
+
+This iterative procedure aims to select samples that maximize \( f(S') \) at each step, thereby ensuring a balanced consideration of both coverage and density. Numerous other methods could be used to construct $S'$, such as Monte Carlo sampling or genetic algorithms.
+
+\subsection{Degradation}
+
+We can evaluate a denoising model using MSE, SSIM, PSNR, or transcription accuracy. Another possible method to evaluate degradation metrics involves isolating the subset of document images that exhibit the most severe or varied degradations, as quantified by some metric. This subset is then employed as the training set, and the resultant model is evaluated on a standard transcription task. Another possibility would be to see how well a degradation metric corresponds to transcription accuracy for a model trained on sufficiently many examples of that degradation. This can be assessed using Pearson and Spearman correlation coefficients. These experiments can be performed on both segmentation tasks like PRImA~\cite{antonacopoulosICDAR2009Page2009} and transcription tasks like IAM offline database~\cite{martiIAMdatabaseEnglishSentence2002}.
+
+% degradation: can be decomposed into parts that are learnable if trained on the right distribution, and unrecoverable portions
+
+\section{Dissertation Schedule}
+
+\begin{table}[H]
+\begin{tabular}{lll}
+  Milestone                                                   & Target Date     
+  \\
+  \hline
+  Dissertation Proposal                                      & September 2023 
+  \\
+  \hline
+  Paper: Comprehensive Document Segmentation                  & October 2023  
+  \\
+  \hline
+  Paper: Fine-grained Document Classification from Embeddings  & December 2023 \\
+  \hline
+  Paper: Embedding-Informed Training Set Selection          & February 2024 \\
+  \hline
+  Paper: Evaluating Degradation Metrics in Training Sampling & April 2024    \\
+  \hline
+  Paper: MSPELL: Misspelling-Proof Enhanced Language Learning in TrOCR & June 2024 \\
+  \hline
+  Dissertation to Advisor                                    & June 2024    \\
+  \hline
+  Dissertation to Committee                                  & July 2024     \\
+  \hline
+  Dissertation Defense                                       & August 2024  \\
+\end{tabular}
+\end{table}
+
+
+\afterpage{\clearpage\printbibliography}
+
+
+
+\end{document}
+
+%%% Research Questions
+% What is the worst training set selection on IAM? Can we compute this via the opposite of hard negative mining, i.e., train something an find the examples that have the smallest error/gradients
